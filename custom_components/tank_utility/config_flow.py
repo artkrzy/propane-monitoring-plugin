@@ -114,7 +114,7 @@ class TankUtilityConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = await self._async_validate(email, password)
             if not errors:
                 return self.async_create_entry(
-                    title=email,
+                    title="Tank Utility",
                     data={CONF_EMAIL: email, CONF_PASSWORD: password},
                     options={
                         CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL_HOURS,

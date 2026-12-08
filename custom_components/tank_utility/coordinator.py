@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import (
+    DEVICE_ID_RE,
     CannotConnect,
     DeviceSnapshot,
     HistoryUnavailable,
@@ -99,6 +100,8 @@ def price_per_gallon(entry: ConfigEntry) -> float:
 def history_statistic_id(device_id: str, key: str) -> str:
     """External statistic id for one device and series."""
 
+    if DEVICE_ID_RE.fullmatch(device_id) is None:
+        raise ValueError("Refusing to build a statistic id from this device id")
     return f"{DOMAIN}:{key}_{device_id}"
 
 
@@ -196,7 +199,9 @@ class TankUtilityCoordinator(DataUpdateCoordinator[dict[str, TankState]]):
                     tz,
                 )
             record["memory"] = memory_to_dict(memory)
-            self._publish_history(snapshot, history, capacity, price, tz, now, record)
+            await self._publish_history(
+                snapshot, history, capacity, price, tz, now, record
+            )
 
             gallons_remaining = None
             if capacity is not None and snapshot.percent is not None:
@@ -246,11 +251,8 @@ class TankUtilityCoordinator(DataUpdateCoordinator[dict[str, TankState]]):
         try:
             history = await self.client.async_get_history(snapshot.device_id)
         except HistoryUnavailable as err:
-            _LOGGER.info(
-                "Propane history for %s is not available yet: %s",
-                snapshot.name,
-                err,
-            )
+            _LOGGER.info("Propane history for %s is not available yet", snapshot.name)
+            _LOGGER.debug("Propane history provider error: %s", err)
             record["history_retry_after"] = (now + _HISTORY_RETRY).isoformat()
             return None
 
@@ -266,7 +268,7 @@ class TankUtilityCoordinator(DataUpdateCoordinator[dict[str, TankState]]):
             )
         return history
 
-    def _publish_history(
+    async def _publish_history(
         self,
         snapshot: DeviceSnapshot,
         history: DeviceHistory | None,
@@ -276,11 +278,15 @@ class TankUtilityCoordinator(DataUpdateCoordinator[dict[str, TankState]]):
         now: datetime,
         record: dict[str, Any],
     ) -> None:
+        if record.get("history_published"):
+            return
         if history is None or not (history.readings or history.consumption):
             return
         if "recorder" not in self.hass.config.components:
             return
-        stats = build_history_statistics(history, capacity, price, tz, now)
+        stats = await self.hass.async_add_executor_job(
+            build_history_statistics, history, capacity, price, tz, now
+        )
         if not stats:
             return
         try:

@@ -29,8 +29,9 @@ async def test_user_flow_creates_entry(hass, mock_tank_api) -> None:
             {CONF_EMAIL: EMAIL, CONF_PASSWORD: PASSWORD},
         )
     assert result["type"] == "create_entry"
-    assert result["title"] == EMAIL
+    assert result["title"] == "Tank Utility"
     assert result["data"] == {CONF_EMAIL: EMAIL, CONF_PASSWORD: PASSWORD}
+    assert hass.config_entries.async_entries(DOMAIN)[0].unique_id == EMAIL.lower()
     assert result["options"][CONF_PRICE] == 2.61
 
 
@@ -148,6 +149,6 @@ async def test_options_flow(hass) -> None:
 
 
 def test_device_id_constant_is_the_long_form() -> None:
-    """The short serial 6MTKPXNC is not a REST device id; the API uses 24-char ids."""
+    """The short serial is not a REST device id. The sample id is 24 hex characters."""
 
     assert len(DEVICE_ID) == 24
