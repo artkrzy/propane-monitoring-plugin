@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TankUtilityClient
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 from .coordinator import TankUtilityCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,7 +34,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     _LOGGER.debug(
-        "Tank Utility is tracking %s monitor(s)", len(coordinator.data)
+        "Tank Utility %s is tracking %s monitor(s)",
+        VERSION,
+        len(coordinator.data),
     )
     return True
 

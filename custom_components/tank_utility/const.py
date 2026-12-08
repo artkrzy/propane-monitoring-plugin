@@ -2,9 +2,29 @@
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
+from pathlib import Path
 
 DOMAIN = "tank_utility"
+
+
+def _manifest_version() -> str:
+    """Return the integration version from manifest.json.
+
+    The manifest is the only place a release version is written. Callers
+    use ``VERSION`` so a bump cannot drift from the file HACS and the
+    release workflow read.
+    """
+
+    manifest_path = Path(__file__).with_name("manifest.json")
+    version = json.loads(manifest_path.read_text(encoding="utf-8"))["version"]
+    if not isinstance(version, str) or not version:
+        raise RuntimeError("manifest.json version must be a non-empty string")
+    return version
+
+
+VERSION = _manifest_version()
 
 API_BASE = "https://data.tankutility.com/api"
 API_HOST = "data.tankutility.com"
