@@ -35,10 +35,14 @@ Home Assistant 2025.1 or newer.
 
 ### HACS
 
-1. In HACS, open the three-dot menu and choose **Custom repositories**.
-2. Add `https://github.com/artkrzy/propane-monitoring-plugin` as an **Integration**.
-3. Search for **Tank Utility** and download it.
-4. Restart Home Assistant.
+This repository is a Home Assistant **integration**, not an add-on. The Add-on Store will not accept it.
+
+1. Open **HACS**.
+2. Open the three-dot menu and choose **Custom repositories**.
+3. Add `https://github.com/artkrzy/propane-monitoring-plugin` and set the type to **Integration**.
+4. Download **Tank Utility** and restart Home Assistant.
+
+HACS shows the GitHub release (`v1.0.0` and later) as the version. Until the first release exists, it shows a commit hash.
 
 ### Manual
 
@@ -49,6 +53,18 @@ Copy `custom_components/tank_utility` into your config directory so the files li
 ```
 
 The folder must contain `manifest.json`. Restart Home Assistant.
+
+## Versioning and releases
+
+`custom_components/tank_utility/manifest.json` is the only place the version is written. It is SemVer. The first release is `1.0.0`. `const.py` reads that value into `VERSION`, and the tests fail if the two disagree.
+
+To publish a new version:
+
+1. In a pull request, bump `version` in `manifest.json` and add a matching `## [x.y.z]` section to `CHANGELOG.md`.
+2. Merge the pull request into `main`.
+3. The Release workflow runs on that push. It reads the manifest version and, when the tag `v<version>` does not already exist, creates the tag and a GitHub release whose notes are that changelog section.
+
+Later pushes that do not change the version leave the existing release alone. Raising the manifest version in a later pull request publishes the next release the same way.
 
 ## Setup
 
