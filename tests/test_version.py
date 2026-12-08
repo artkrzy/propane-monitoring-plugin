@@ -24,7 +24,7 @@ def _changelog_notes():
 
 def test_version_matches_manifest() -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["version"] == "1.0.0"
+    assert manifest["version"] == "1.0.1"
     assert VERSION == manifest["version"]
 
 

@@ -61,13 +61,13 @@ def test_extended_device_fields_from_community_clients() -> None:
         "54df6a066667531535371367",
         {
             "device": {
-                "name": "Great Valley",
+                "name": "Sample Tank",
                 "capacity": "500",
                 "fuel_type": "propane",
                 "battery_warn": False,
                 "battery_crit": True,
                 "average_consumption": 1.8,
-                "shortDeviceId": "6MTKPXNC",
+                "shortDeviceId": "FAKESN01",
                 "telemetry": [{"rssi": -68}],
                 "lastReading": {
                     "tank": "40.5",
@@ -83,7 +83,7 @@ def test_extended_device_fields_from_community_clients() -> None:
     assert snapshot.battery_status == "critical"
     assert snapshot.battery_percent == 15
     assert snapshot.rssi == -68
-    assert snapshot.short_id == "6MTKPXNC"
+    assert snapshot.short_id == "FAKESN01"
     assert snapshot.fuel_type == "propane"
     assert snapshot.average_consumption == 1.8
     assert snapshot.reading_time == datetime.fromtimestamp(1_700_000_000, tz=UTC)

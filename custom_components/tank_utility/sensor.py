@@ -25,14 +25,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
-    ATTR_ADDRESS,
     ATTR_CAPACITY,
     ATTR_FUEL_TYPE,
     ATTR_HISTORY_GAS,
     ATTR_HISTORY_LEVEL,
     ATTR_HISTORY_USAGE,
     ATTR_ORIENTATION,
-    ATTR_SHORT_ID,
     ATTR_STATUS,
     DOMAIN,
 )
@@ -58,11 +56,9 @@ class TankUtilitySensorDescription(SensorEntityDescription):
 def _level_attrs(state: TankState) -> dict:
     snapshot = state.snapshot
     attrs = {
-        ATTR_ADDRESS: snapshot.address,
         ATTR_CAPACITY: state.capacity,
         ATTR_FUEL_TYPE: snapshot.fuel_type,
         ATTR_ORIENTATION: snapshot.orientation,
-        ATTR_SHORT_ID: snapshot.short_id,
         ATTR_STATUS: snapshot.status,
         ATTR_HISTORY_LEVEL: history_statistic_id(snapshot.device_id, "level"),
         ATTR_HISTORY_USAGE: history_statistic_id(snapshot.device_id, "usage_total"),
@@ -201,6 +197,14 @@ SENSORS: tuple[TankUtilitySensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:tanker-truck",
         value_fn=lambda state: state.last_refill,
+    ),
+    TankUtilitySensorDescription(
+        key="address",
+        translation_key="address",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        icon="mdi:map-marker",
+        value_fn=lambda state: state.snapshot.address,
     ),
     TankUtilitySensorDescription(
         key="last_refill_volume",

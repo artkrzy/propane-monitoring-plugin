@@ -57,7 +57,8 @@
       "signal_strength": { "name": "Signal strength" },
       "average_usage": { "name": "Average daily usage" },
       "last_refill": { "name": "Last refill" },
-      "last_refill_volume": { "name": "Last refill volume" }
+      "last_refill_volume": { "name": "Last refill volume" },
+      "address": { "name": "Service address" }
     },
     "binary_sensor": {
       "connectivity": { "name": "Cloud reading" }

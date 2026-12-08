@@ -2,28 +2,28 @@
 
 Custom integration that reads a [Tank Utility](https://www.tankutility.com/) propane monitor from the Tank Utility cloud (`app.tankutility.com`, API `data.tankutility.com`) and creates sensors for tank level, gallons remaining, daily and total usage, and an estimated cost.
 
-It is a config-flow integration. You enter the email and password for your Tank Utility account in the Home Assistant UI. Nothing in this repository contains an account password, and the Great Valley Propane account number is not sent anywhere. The monitor's short serial (for example `6MTKPXNC`) is not required during setup: the integration asks the API for every device on the account.
+It is a config-flow integration. You enter the email and password for your Tank Utility account in the Home Assistant UI. Nothing in this repository contains an account password, and no customer account number is sent to the API. The monitor's short serial (for example `FAKESN01`) is not required during setup: the integration asks the API for every device on the account.
 
 ## What you get
 
-For each tank on the account, Home Assistant creates one device and these entities. Names follow the tank name from Tank Utility. A tank named "Great Valley" looks like this:
+For each tank on the account, Home Assistant creates one device and these entities. Names follow the tank name from Tank Utility. A tank named "Sample Tank" looks like this:
 
 | Entity | What it is |
 | --- | --- |
-| `sensor.great_valley_propane_level` | Percent full. Long-term statistics keep a mean, min, and max. |
-| `sensor.great_valley_propane_remaining` | Gallons still in the tank (`volume_storage`). Uses the API capacity, or your override. |
-| `sensor.great_valley_propane_used_today` | Gallons used on the current local day. |
-| `sensor.great_valley_propane_used` | Gallons used since this integration started tracking the tank (`volume`, `total_increasing`). This is the series Home Assistant turns into daily, weekly, and monthly statistics. |
-| `sensor.great_valley_propane_used_gas` | The same usage in cubic meters (`gas`, `total_increasing`). This is the entity to add on the Energy dashboard. |
-| `sensor.great_valley_estimated_cost_today` | Gallons used today times your price per gallon. |
-| `sensor.great_valley_estimated_cost` | Running cost since tracking started (`monetary`). |
-| `sensor.great_valley_temperature` | Monitor temperature. The API reports Fahrenheit. |
-| `sensor.great_valley_last_reading` | Timestamp of the last reading. |
-| `sensor.great_valley_battery` | `ok`, `warning`, or `critical` when the API sends battery flags. |
-| `sensor.great_valley_average_daily_usage` | Average daily gallons, when the API sends it. |
-| `sensor.great_valley_last_refill` | When the level last jumped up (a delivery). |
-| `sensor.great_valley_last_refill_volume` | Gallons added in that jump. |
-| `binary_sensor.great_valley_cloud_reading` | On when a reading has arrived in the last 48 hours. |
+| `sensor.sample_tank_propane_level` | Percent full. Long-term statistics keep a mean, min, and max. |
+| `sensor.sample_tank_propane_remaining` | Gallons still in the tank (`volume_storage`). Uses the API capacity, or your override. |
+| `sensor.sample_tank_propane_used_today` | Gallons used on the current local day. |
+| `sensor.sample_tank_propane_used` | Gallons used since this integration started tracking the tank (`volume`, `total_increasing`). This is the series Home Assistant turns into daily, weekly, and monthly statistics. |
+| `sensor.sample_tank_propane_used_gas` | The same usage in cubic meters (`gas`, `total_increasing`). This is the entity to add on the Energy dashboard. |
+| `sensor.sample_tank_estimated_cost_today` | Gallons used today times your price per gallon. |
+| `sensor.sample_tank_estimated_cost` | Running cost since tracking started (`monetary`). |
+| `sensor.sample_tank_temperature` | Monitor temperature. The API reports Fahrenheit. |
+| `sensor.sample_tank_last_reading` | Timestamp of the last reading. |
+| `sensor.sample_tank_battery` | `ok`, `warning`, or `critical` when the API sends battery flags. |
+| `sensor.sample_tank_average_daily_usage` | Average daily gallons, when the API sends it. |
+| `sensor.sample_tank_last_refill` | When the level last jumped up (a delivery). |
+| `sensor.sample_tank_last_refill_volume` | Gallons added in that jump. |
+| `binary_sensor.sample_tank_cloud_reading` | On when a reading has arrived in the last 48 hours. |
 
 Battery level (%) and signal strength (dBm) are created too, but disabled until you enable them on the device page. The public API example does not include them; they appear only when the account's device payload has `lastReading.battery` or `telemetry[].rssi`.
 
@@ -70,7 +70,9 @@ Later pushes that do not change the version leave the existing release alone. Ra
 
 1. Go to **Settings → Devices & services → Add integration** and choose **Tank Utility**.
 2. Enter the email and password you use at [app.tankutility.com](https://app.tankutility.com/).
-3. Home Assistant stores those credentials in the config entry and discovers every monitor on the account.
+3. Home Assistant stores the email and password in `.storage/core.config_entries`. That file is not encrypted, and it is included in Home Assistant backups. Use a password that is only for Tank Utility, not one you reuse elsewhere.
+4. The same password is sent to Google Identity Toolkit when the integration imports tank history. Current readings use Tank Utility's own API and do not go through that sign-in.
+5. Home Assistant discovers every monitor on the account. The integration card is titled **Tank Utility**. The email is kept as the account identifier and is not used as the title.
 
 The monitor reports about once a day. The default poll is every 4 hours, which is often enough to catch the new reading without hammering the API. Open the integration's **Configure** dialog to change:
 
@@ -128,7 +130,7 @@ Gauge for the current level:
 
 ```yaml
 type: gauge
-entity: sensor.great_valley_propane_level
+entity: sensor.sample_tank_propane_level
 name: Propane
 min: 0
 max: 100
@@ -146,11 +148,11 @@ type: history-graph
 title: Propane this week
 hours_to_show: 168
 entities:
-  - entity: sensor.great_valley_propane_level
+  - entity: sensor.sample_tank_propane_level
     name: Level
-  - entity: sensor.great_valley_propane_remaining
+  - entity: sensor.sample_tank_propane_remaining
     name: Gallons remaining
-  - entity: sensor.great_valley_propane_used_today
+  - entity: sensor.sample_tank_propane_used_today
     name: Used today
 ```
 
@@ -165,7 +167,7 @@ days_to_show: 30
 stat_types:
   - change
 entities:
-  - sensor.great_valley_propane_used
+  - sensor.sample_tank_propane_used
 ```
 
 ```yaml
@@ -179,7 +181,7 @@ stat_types:
   - min
   - max
 entities:
-  - sensor.great_valley_propane_level
+  - sensor.sample_tank_propane_level
 ```
 
 Backfilled history (only after a history import succeeds). Use the statistic id from the level sensor's `history_statistic_level` and `history_statistic_usage` attributes:
@@ -198,18 +200,20 @@ entities:
   - tank_utility:usage_total_54df6a066667531535371367
 ```
 
+`54df6a066667531535371367` is Tank Utility's public sample device id from their API documentation, not a monitor on a customer account.
+
 A markdown card for the cost:
 
 ```yaml
 type: entities
 title: Propane
 entities:
-  - sensor.great_valley_propane_level
-  - sensor.great_valley_propane_remaining
-  - sensor.great_valley_propane_used_today
-  - sensor.great_valley_estimated_cost_today
-  - sensor.great_valley_last_reading
-  - binary_sensor.great_valley_cloud_reading
+  - sensor.sample_tank_propane_level
+  - sensor.sample_tank_propane_remaining
+  - sensor.sample_tank_propane_used_today
+  - sensor.sample_tank_estimated_cost_today
+  - sensor.sample_tank_last_reading
+  - binary_sensor.sample_tank_cloud_reading
 ```
 
 ## Development

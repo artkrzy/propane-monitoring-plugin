@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from base64 import urlsafe_b64decode
 from datetime import datetime, timedelta, timezone
 from json import JSONDecodeError, loads
@@ -54,6 +55,10 @@ from .usage import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Tank Utility device ids in the public API samples are 24 lowercase hex
+# characters. Anything else is rejected before it is placed in a URL.
+DEVICE_ID_RE = re.compile(r"^[a-f0-9]{24}$")
 
 _TIMEOUT = ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
 _TOKEN_SKEW = timedelta(minutes=5)
@@ -273,7 +278,12 @@ def token_expiry(token: str) -> datetime | None:
         return None
     if exp > 10**12:
         exp = exp / 1000.0
-    return datetime.fromtimestamp(exp, tz=timezone.utc)
+    try:
+        return datetime.fromtimestamp(exp, tz=timezone.utc)
+    except (OverflowError, ValueError, OSError):
+        # CPython documents OverflowError and ValueError. Some libc builds
+        # raise OSError (ERANGE) for the same out-of-range timestamp.
+        return None
 
 
 class TankUtilityClient:
@@ -301,11 +311,20 @@ class TankUtilityClient:
         devices = payload.get("devices") if isinstance(payload, dict) else None
         if not isinstance(devices, list):
             raise CannotConnect("Tank Utility device list was not understood")
-        return [str(device_id) for device_id in devices if device_id]
+        accepted: list[str] = []
+        for device_id in devices:
+            if isinstance(device_id, str) and DEVICE_ID_RE.fullmatch(device_id):
+                accepted.append(device_id)
+            else:
+                _LOGGER.warning(
+                    "Ignoring a Tank Utility device id that is not 24 lowercase hex characters"
+                )
+        return accepted
 
     async def async_get_device(self, device_id: str) -> DeviceSnapshot:
         """Return the latest reading for one device."""
 
+        _require_device_id(device_id)
         payload = await self._async_api_get(f"devices/{device_id}")
         if not isinstance(payload, dict):
             raise CannotConnect(f"Tank Utility device {device_id} returned no data")
@@ -318,6 +337,7 @@ class TankUtilityClient:
         nodes cannot be read. Callers keep updating the latest reading.
         """
 
+        _require_device_id(device_id)
         try:
             id_token = await self._async_firebase_token()
             readings = await self._async_firebase_get(f"readings/{device_id}", id_token)
@@ -339,6 +359,7 @@ class TankUtilityClient:
                     f"{API_BASE}/getToken",
                     auth=BasicAuth(self._email, self._password),
                     timeout=_TIMEOUT,
+                    allow_redirects=False,
                 ) as response:
                     body = await self._read_json(response)
                     if response.status in (400, 401):
@@ -368,11 +389,13 @@ class TankUtilityClient:
     async def _async_api_get(self, path: str) -> Any:
         token = await self._async_get_token()
         body, status = await self._async_api_get_once(path, token)
-        if status in (400, 401):
-            _LOGGER.debug("Tank Utility token rejected for %s; refreshing", path)
+        # 400 on a device call is a bad request, not an expired token.
+        # Only getToken treats HTTP 400 as a rejected login.
+        if status == 401:
+            _LOGGER.debug("Tank Utility token rejected; refreshing")
             token = await self._async_get_token(force=True)
             body, status = await self._async_api_get_once(path, token)
-            if status in (400, 401):
+            if status == 401:
                 raise InvalidAuth("Tank Utility rejected the refreshed token")
         if status == 429:
             raise CannotConnect("Tank Utility rate limit reached")
@@ -390,6 +413,7 @@ class TankUtilityClient:
                 f"{API_BASE}/{path}",
                 params={"token": token},
                 timeout=_TIMEOUT,
+                allow_redirects=False,
             ) as response:
                 return await self._read_json(response), response.status
         except (ClientError, TimeoutError, asyncio.TimeoutError) as err:
@@ -409,6 +433,7 @@ class TankUtilityClient:
                     "Origin": APP_ORIGIN,
                 },
                 timeout=_TIMEOUT,
+                allow_redirects=False,
             ) as response:
                 body = await self._read_json(response)
                 if response.status != 200:
@@ -426,7 +451,12 @@ class TankUtilityClient:
         return token
 
     async def _async_firebase_get(self, path: str, id_token: str) -> Any:
-        limited = await self._async_firebase_get_once(
+        """Read one history node, capped at the newest ``_HISTORY_LIMIT`` keys.
+
+        An indexed-query failure is not followed by an unbounded download.
+        """
+
+        return await self._async_firebase_get_once(
             path,
             {
                 "auth": id_token,
@@ -434,18 +464,13 @@ class TankUtilityClient:
                 "limitToLast": str(_HISTORY_LIMIT),
             },
         )
-        if not _firebase_needs_full_read(limited):
-            return limited
-        _LOGGER.debug("Firebase query for %s was rejected; reading the node", path)
-        full = await self._async_firebase_get_once(path, {"auth": id_token})
-        if isinstance(full, dict) and isinstance(full.get("error"), str):
-            raise HistoryUnavailable(full["error"])
-        return full
 
     async def _async_firebase_get_once(self, path: str, params: dict[str, str]) -> Any:
         url = f"{FIREBASE_DB_URL}/{path}.json"
         try:
-            async with self._session.get(url, params=params, timeout=_TIMEOUT) as response:
+            async with self._session.get(
+                url, params=params, timeout=_TIMEOUT, allow_redirects=False
+            ) as response:
                 body = await self._read_json(response)
                 if response.status in (401, 403):
                     raise HistoryUnavailable(
@@ -460,9 +485,7 @@ class TankUtilityClient:
         except (ClientError, TimeoutError, asyncio.TimeoutError) as err:
             raise HistoryUnavailable("Could not reach Tank Utility history") from err
         if isinstance(body, dict) and isinstance(body.get("error"), str):
-            # An "index" error is handled by the caller via _firebase_needs_full_read.
-            if "index" not in body["error"].lower():
-                raise HistoryUnavailable(body["error"])
+            raise HistoryUnavailable(body["error"])
         return body
 
     @staticmethod
@@ -486,8 +509,8 @@ def _firebase_message(body: Any) -> str | None:
     return None
 
 
-def _firebase_needs_full_read(body: Any) -> bool:
-    if not isinstance(body, dict):
-        return False
-    error = body.get("error")
-    return isinstance(error, str) and "index" in error.lower()
+def _require_device_id(device_id: str) -> None:
+    """Reject ids before they are interpolated into a URL."""
+
+    if not isinstance(device_id, str) or DEVICE_ID_RE.fullmatch(device_id) is None:
+        raise CannotConnect("Tank Utility device id was rejected")

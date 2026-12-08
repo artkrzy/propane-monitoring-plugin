@@ -12,6 +12,7 @@ from custom_components.tank_utility.const import FIREBASE_API_KEY
 
 pytest_plugins = "pytest_homeassistant_custom_component"
 
+# Tank Utility's public sample device id from their API documentation.
 DEVICE_ID = "54df6a066667531535371367"
 EMAIL = "owner@example.com"
 PASSWORD = "correct-horse"
@@ -30,7 +31,7 @@ def device_payload(
     include_battery_flags: bool = True,
     rssi: float | None = -72,
     average: float | None = 1.8,
-    short_id: str = "6MTKPXNC",
+    short_id: str = "FAKESN01",
 ) -> dict[str, Any]:
     """A device document shaped like the live API, plus fields community clients read.
 
@@ -46,7 +47,7 @@ def device_payload(
             .replace("+00:00", "Z")
         )
     device: dict[str, Any] = {
-        "name": "Great Valley",
+        "name": "Sample Tank",
         "address": "1 Tank Lane",
         "capacity": capacity,
         "status": "online",

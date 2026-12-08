@@ -12,7 +12,8 @@
       "battery": { "default": "mdi:battery" },
       "average_usage": { "default": "mdi:chart-line" },
       "last_refill": { "default": "mdi:tanker-truck" },
-      "last_refill_volume": { "default": "mdi:tanker-truck" }
+      "last_refill_volume": { "default": "mdi:tanker-truck" },
+      "address": { "default": "mdi:map-marker" }
     },
     "binary_sensor": {
       "connectivity": { "default": "mdi:cloud-check" }

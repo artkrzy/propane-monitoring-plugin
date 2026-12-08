@@ -67,8 +67,14 @@ async def test_setup_creates_tank_entities(hass, mock_tank_api) -> None:
 
     level = _state(hass, "sensor", "level")
     assert float(level.state) == pytest.approx(80)
-    assert level.attributes["short_id"] == "6MTKPXNC"
+    assert "short_id" not in level.attributes
+    assert "address" not in level.attributes
     assert level.attributes["capacity"] == 500
+    address = er.async_get(hass).async_get(
+        _entity_id(hass, "sensor", "address")
+    )
+    assert address is not None
+    assert address.disabled_by == er.RegistryEntryDisabler.INTEGRATION
     assert level.attributes["history_statistic_level"] == f"{DOMAIN}:level_{DEVICE_ID}"
 
     remaining = _state(hass, "sensor", "remaining")
@@ -181,6 +187,11 @@ async def test_history_is_imported_as_external_statistics(hass, mock_tank_api) -
         )
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        imported = add_stats.call_count
+        assert imported > 0
+        await hass.data[DOMAIN][entry.entry_id].async_refresh()
+        await hass.async_block_till_done()
+        assert add_stats.call_count == imported
 
     statistic_ids = {call.args[1]["statistic_id"] for call in add_stats.call_args_list}
     assert f"{DOMAIN}:level_{DEVICE_ID}" in statistic_ids
