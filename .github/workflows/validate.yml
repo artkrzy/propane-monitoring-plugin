@@ -30,6 +30,10 @@ jobs:
         uses: hacs/action@main
         with:
           category: integration
+          # Topics are GitHub repository settings, not files. The workflow
+          # token cannot set them. Add home-assistant, hacs, and propane
+          # under the repository About box, then remove this ignore.
+          ignore: topics
 
   pytest:
     name: pytest
