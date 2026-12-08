@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Tank Utility",
+        "description": "Sign in with the email and password you use at app.tankutility.com. Every tank monitor on the account is added automatically.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Tank Utility",
+        "description": "Tank Utility rejected the password for {email}. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email or password.",
+      "cannot_connect": "Could not connect to Tank Utility.",
+      "no_devices": "No tank monitors were found on this account.",
+      "unknown": "Unexpected error talking to Tank Utility."
+    },
+    "abort": {
+      "already_configured": "This Tank Utility account is already configured.",
+      "reauth_successful": "Reauthentication successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tank Utility options",
+        "description": "Readings arrive about once a day, so polling every few hours is enough. Leave tank capacity at 0 to use the capacity reported by Tank Utility. Price per gallon is used only for the cost sensors.",
+        "data": {
+          "scan_interval": "Polling interval",
+          "tank_capacity": "Tank capacity override (0 uses the API value)",
+          "price_per_gallon": "Price per gallon (USD)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "level": { "name": "Propane level" },
+      "remaining": { "name": "Propane remaining" },
+      "usage_today": { "name": "Propane used today" },
+      "usage_total": { "name": "Propane used" },
+      "usage_gas": { "name": "Propane used (gas)" },
+      "cost_today": { "name": "Estimated cost today" },
+      "cost_total": { "name": "Estimated cost" },
+      "temperature": { "name": "Temperature" },
+      "last_reading": { "name": "Last reading" },
+      "battery": { "name": "Battery" },
+      "battery_level": { "name": "Battery level" },
+      "signal_strength": { "name": "Signal strength" },
+      "average_usage": { "name": "Average daily usage" },
+      "last_refill": { "name": "Last refill" },
+      "last_refill_volume": { "name": "Last refill volume" }
+    },
+    "binary_sensor": {
+      "connectivity": { "name": "Cloud reading" }
+    }
+  }
+}

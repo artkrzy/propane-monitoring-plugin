@@ -1,0 +1,21 @@
+{
+  "entity": {
+    "sensor": {
+      "level": { "default": "mdi:propane-tank" },
+      "remaining": { "default": "mdi:gauge" },
+      "usage_today": { "default": "mdi:fire" },
+      "usage_total": { "default": "mdi:fire" },
+      "usage_gas": { "default": "mdi:meter-gas" },
+      "cost_today": { "default": "mdi:currency-usd" },
+      "cost_total": { "default": "mdi:currency-usd" },
+      "last_reading": { "default": "mdi:clock-outline" },
+      "battery": { "default": "mdi:battery" },
+      "average_usage": { "default": "mdi:chart-line" },
+      "last_refill": { "default": "mdi:tanker-truck" },
+      "last_refill_volume": { "default": "mdi:tanker-truck" }
+    },
+    "binary_sensor": {
+      "connectivity": { "default": "mdi:cloud-check" }
+    }
+  }
+}
